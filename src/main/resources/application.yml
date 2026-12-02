@@ -1,0 +1,116 @@
+spring:
+  application:
+    name: bm-copilot
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/copilot}
+    username: ${DB_USER:copilot}
+    password: ${DB_PASSWORD:copilot}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+  threads:
+    virtual:
+      enabled: true
+
+  # ---- Spring AI model selection ----
+  # COPILOT_AI_PROVIDER = offline | ollama | openai  (see copilot.ai.provider below)
+  ai:
+    model:
+      chat: ${SPRING_AI_CHAT:none}
+      embedding: ${SPRING_AI_EMBEDDING:none}
+      image: none
+      audio:
+        speech: none
+        transcription: none
+      moderation: none
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      init:
+        pull-model-strategy: ${OLLAMA_PULL:never}
+      chat:
+        options:
+          model: ${OLLAMA_CHAT_MODEL:llama3.2:3b}
+          temperature: 0.0
+      embedding:
+        options:
+          model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+    openai:
+      api-key: ${OPENAI_API_KEY:not-set}
+      chat:
+        options:
+          model: ${OPENAI_CHAT_MODEL:gpt-4o-mini}
+          temperature: 0.0
+      embedding:
+        options:
+          model: text-embedding-3-small
+          dimensions: 768
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:ecs}
+  level:
+    com.iti.bmcopilot: INFO
+
+copilot:
+  security:
+    # HMAC secret for signing JWTs. Override in production with a 32+ byte secret.
+    jwt-secret: ${JWT_SECRET:change-me-this-is-a-local-dev-secret-of-at-least-32-bytes}
+    token-ttl-minutes: 120
+    # Password for all seeded demo users (synthetic accounts).
+    demo-password: ${DEMO_PASSWORD:Passw0rd!}
+  ai:
+    # offline: deterministic local embeddings + extractive answers (no LLM needed; used by tests)
+    # ollama / openai: real models through Spring AI
+    provider: ${COPILOT_AI_PROVIDER:offline}
+    embedding-dimensions: 768
+    # Estimated price per 1K tokens, used for the cost report (USD).
+    price-per-1k-prompt-tokens: ${PRICE_PROMPT_1K:0.00015}
+    price-per-1k-completion-tokens: ${PRICE_COMPLETION_1K:0.0006}
+  knowledge:
+    corpus-dir: ${CORPUS_DIR:corpus}
+    ingest-on-startup: ${INGEST_ON_STARTUP:true}
+    chunk-size-words: 180
+    chunk-overlap-words: 40
+  retrieval:
+    top-k: 6
+    candidate-pool: 20
+    rrf-k: 60
+    # Minimum cosine similarity for the best semantic hit to count as evidence
+    min-semantic-similarity: ${MIN_SEMANTIC_SIMILARITY:0.30}
+    # Minimum fraction of meaningful question terms that must appear in the evidence
+    min-term-coverage: 0.7
+  orchestrator:
+    max-iterations: 2
+    step-timeout-ms: ${AGENT_STEP_TIMEOUT_MS:60000}
+    total-timeout-ms: ${AGENT_TOTAL_TIMEOUT_MS:180000}

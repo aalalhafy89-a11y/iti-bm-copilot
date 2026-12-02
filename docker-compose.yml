@@ -1,0 +1,79 @@
+# Runs the whole system locally:
+#   db          PostgreSQL 16 + pgvector
+#   ollama      local LLM server (free, no API key)
+#   ollama-pull one-off job that downloads the chat and embedding models
+#   app         the Spring Boot copilot (http://localhost:8080)
+#
+# Start:  docker compose up --build
+# First start downloads ~2.3 GB of models; later starts are fast.
+# No Ollama?  COPILOT_AI_PROVIDER=offline docker compose up --build db app
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: copilot
+      POSTGRES_USER: copilot
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-copilot}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U copilot -d copilot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:0.12.6
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  ollama-pull:
+    image: ollama/ollama:0.12.6
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "ollama pull ${OLLAMA_CHAT_MODEL:-llama3.2:3b} && ollama pull ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}"]
+    restart: "no"
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama-pull:
+        condition: service_completed_successfully
+        required: false
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/copilot
+      DB_USER: copilot
+      DB_PASSWORD: ${DB_PASSWORD:-copilot}
+      COPILOT_AI_PROVIDER: ${COPILOT_AI_PROVIDER:-ollama}
+      SPRING_AI_CHAT: ${SPRING_AI_CHAT:-ollama}
+      SPRING_AI_EMBEDDING: ${SPRING_AI_EMBEDDING:-ollama}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-llama3.2:3b}
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-not-set}
+      JWT_SECRET: ${JWT_SECRET:-change-me-this-is-a-local-dev-secret-of-at-least-32-bytes}
+      # local models on CPU can be slow: allow up to 2 minutes per agent step
+      AGENT_STEP_TIMEOUT_MS: ${AGENT_STEP_TIMEOUT_MS:-120000}
+      AGENT_TOTAL_TIMEOUT_MS: ${AGENT_TOTAL_TIMEOUT_MS:-300000}
+      MIN_SEMANTIC_SIMILARITY: ${MIN_SEMANTIC_SIMILARITY:-0.45}
+
+volumes:
+  pgdata:
+  ollama:

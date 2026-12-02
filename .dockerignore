@@ -1,0 +1,7 @@
+target
+.git
+.idea
+corpus-src
+docs
+*.md
+!corpus/*.md

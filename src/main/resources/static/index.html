@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banking Operations Copilot</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+  <div class="brand">Banking Operations Copilot <span class="tag">training system, synthetic data</span></div>
+  <div id="who"></div>
+</header>
+
+<section id="login" class="card narrow">
+  <h2>Sign in</h2>
+  <form id="loginForm">
+    <label>Username <input name="username" autocomplete="username" required value="employee1"></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required value="Passw0rd!"></label>
+    <button type="submit">Sign in</button>
+    <p class="hint">Demo users: employee1, employee2, supervisor1, supervisor2 (password Passw0rd!)</p>
+    <p id="loginError" class="error"></p>
+  </form>
+</section>
+
+<main id="app" hidden>
+  <nav>
+    <button data-tab="ask" class="active">Ask the copilot</button>
+    <button data-tab="requests">My requests</button>
+    <button data-tab="approvals" class="sup">Approval queue</button>
+    <button data-tab="audit" class="sup">AI usage &amp; audit</button>
+    <button data-tab="docs">Documents</button>
+  </nav>
+
+  <section id="tab-ask" class="tab card">
+    <form id="askForm">
+      <textarea name="question" rows="3" maxlength="2000" placeholder="e.g. What is the replacement fee for a lost Gold debit card?" required></textarea>
+      <label class="inline"><input type="checkbox" name="prepareRequest"> Also prepare a service request draft</label>
+      <button type="submit">Ask</button>
+    </form>
+    <div id="answer"></div>
+  </section>
+
+  <section id="tab-requests" class="tab card" hidden>
+    <h2>New service request</h2>
+    <form id="requestForm">
+      <label>Category <select name="category" id="categorySelect"></select></label>
+      <label>Title <input name="title" maxlength="200" required></label>
+      <div id="fieldInputs"></div>
+      <input type="hidden" name="editId">
+      <input type="hidden" name="copilotRunId">
+      <button type="submit" id="saveRequestBtn">Save draft</button>
+      <button type="button" id="cancelEdit" hidden>Cancel edit</button>
+      <p id="requestError" class="error"></p>
+    </form>
+    <h2>My requests</h2>
+    <div id="myRequests"></div>
+  </section>
+
+  <section id="tab-approvals" class="tab card" hidden>
+    <h2>Pending approval</h2>
+    <div id="queue"></div>
+    <h2>All requests</h2>
+    <div id="allRequests"></div>
+  </section>
+
+  <section id="tab-audit" class="tab card" hidden>
+    <h2>AI usage by component</h2>
+    <div id="usageSummary"></div>
+    <h2>Recent audit events</h2>
+    <div id="auditEvents"></div>
+  </section>
+
+  <section id="tab-docs" class="tab card" hidden>
+    <h2>Knowledge base</h2>
+    <div id="docList"></div>
+    <form id="uploadForm" class="sup">
+      <h3>Upload a document (PDF or Markdown)</h3>
+      <input type="file" name="file" accept=".pdf,.md" required>
+      <button type="submit">Ingest</button>
+      <pre id="uploadResult"></pre>
+    </form>
+  </section>
+</main>
+
+<dialog id="modal"><div id="modalBody"></div><button id="modalClose">Close</button></dialog>
+<script src="/app.js"></script>
+</body>
+</html>
